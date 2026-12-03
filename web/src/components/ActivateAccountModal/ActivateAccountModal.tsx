@@ -17,10 +17,50 @@ const TELEGRAM_URL = 'https://t.me/Coachpretty1'
 
 const COUNTRIES = ['Cameroon', 'GHANA', 'Nigeria', 'South Africa']
 
-const BANK = {
-  name: 'Sterling',
-  accountNumber: '0145224795',
-  accountName: 'Nneka Nestor',
+type CountryConfig = {
+  label: string
+  currency: string
+  bankName: string
+  accountNumber: string
+  accountName: string
+  amounts: { shareholder: number; entry: number }
+}
+
+const DEFAULT_COUNTRY = 'Nigeria'
+
+const COUNTRY_CONFIG: Record<string, CountryConfig> = {
+  Cameroon: {
+    label: 'Cameroon Bank',
+    currency: 'XAF',
+    bankName: 'MTN MOMO',
+    accountNumber: '680545817',
+    accountName: 'CHANCELINE NWANA',
+    amounts: { shareholder: 14000, entry: 9000 },
+  },
+  GHANA: {
+    label: 'Ghana Bank',
+    currency: 'GHC',
+    bankName: 'TELECEL',
+    accountNumber: '0504978574',
+    accountName: 'Emmanuel nartey Taye',
+    amounts: { shareholder: 230, entry: 170 },
+  },
+  Nigeria: {
+    label: 'Nigeria Bank',
+    currency: 'NGN',
+    bankName: 'Sterling',
+    accountNumber: '0145224795',
+    accountName: 'Nneka Nestor',
+    amounts: { shareholder: 15000, entry: 10000 },
+  },
+  'South Africa': {
+    label: 'South Africa Bank',
+    currency: 'ZAR',
+    bankName: 'Sterling',
+    accountNumber: '0145224795',
+    accountName: 'Nneka Nestor',
+    amounts: { shareholder: 250, entry: 200 },
+  },
 }
 
 const goldButton =
@@ -38,12 +78,14 @@ type ActivateAccountModalProps = {
 const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
   const [tier, setTier] = useState<Tier>('shareholder')
   const [step, setStep] = useState<Step>('country')
+  const [country, setCountry] = useState<string>(DEFAULT_COUNTRY)
   const [secondsLeft, setSecondsLeft] = useState(15 * 60)
   const [copied, setCopied] = useState<CopyField | null>(null)
 
   useEffect(() => {
     if (!open) return undefined
     setStep('country')
+    setCountry(DEFAULT_COUNTRY)
     setCopied(null)
     setSecondsLeft(15 * 60)
     return undefined
@@ -65,7 +107,16 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
 
   if (!open) return null
 
-  const amount = tier === 'shareholder' ? 15000 : 10000
+  const config = COUNTRY_CONFIG[country] ?? COUNTRY_CONFIG[DEFAULT_COUNTRY]
+  const amount = config.amounts[tier]
+  const amountLabel =
+    config.currency === 'NGN'
+      ? `NGN ${amount.toLocaleString()}`
+      : `${amount.toLocaleString()} ${config.currency}`
+  const tierAmount = (t: Tier) =>
+    config.currency === 'NGN'
+      ? `₦${config.amounts[t].toLocaleString()}`
+      : `${config.amounts[t].toLocaleString()} ${config.currency}`
 
   const copyValue = async (value: string, field: CopyField) => {
     try {
@@ -140,7 +191,9 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
               </span>
               <Crown className="h-3.5 w-3.5 text-[#eab308]" />
             </div>
-            <div className="mb-1 text-[15px] font-bold text-white">₦15,000</div>
+            <div className="mb-1 text-[15px] font-bold text-white">
+              {tierAmount('shareholder')}
+            </div>
             <div
               className={`text-[9px] leading-tight ${
                 tier === 'shareholder' ? 'text-[#b3a08a]' : 'text-[#8b95a5]'
@@ -165,7 +218,9 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
               </span>
               <ShieldCheck className="h-3.5 w-3.5 text-[#10b981]" />
             </div>
-            <div className="mb-1 text-[15px] font-bold text-white">₦10,000</div>
+            <div className="mb-1 text-[15px] font-bold text-white">
+              {tierAmount('entry')}
+            </div>
             <div className="text-[9px] leading-tight text-[#8b95a5]">
               Standard account activation
             </div>
@@ -185,15 +240,18 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
             </div>
 
             <div className="flex flex-col gap-2">
-              {COUNTRIES.map((country) => (
+              {COUNTRIES.map((name) => (
                 <button
-                  key={country}
+                  key={name}
                   type="button"
-                  onClick={() => setStep('bank')}
+                  onClick={() => {
+                    setCountry(name)
+                    setStep('bank')
+                  }}
                   className="group flex items-center justify-between rounded-lg border border-[#3b2f4a] bg-[#241b2e] px-3 py-2.5 transition hover:bg-[#2d2238]"
                 >
                   <span className="text-[12px] font-bold text-white transition group-hover:text-[#eab308]">
-                    {country}
+                    {name}
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 text-[#8b95a5] transition group-hover:text-white" />
                 </button>
@@ -205,7 +263,7 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[12px] font-bold text-white">
                 <Building2 className="h-3.5 w-3.5 text-[#eab308]" />
-                Nigeria Bank
+                {config.label}
               </div>
               <button
                 type="button"
@@ -222,7 +280,7 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
                 <span className="text-[11px] text-[#8b95a5]">Amount</span>
                 <div className="flex items-center gap-2">
                   <span className="text-[12px] font-bold text-[#eab308]">
-                    NGN {amount.toLocaleString()}
+                    {amountLabel}
                   </span>
                   <button
                     type="button"
@@ -242,7 +300,7 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-[#8b95a5]">Bank</span>
                 <span className="text-[12px] font-bold uppercase text-white">
-                  {BANK.name}
+                  {config.bankName}
                 </span>
               </div>
 
@@ -250,11 +308,11 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
                 <span className="text-[11px] text-[#8b95a5]">Account No.</span>
                 <div className="flex items-center gap-2">
                   <span className="text-[12px] font-bold text-white">
-                    {BANK.accountNumber}
+                    {config.accountNumber}
                   </span>
                   <button
                     type="button"
-                    onClick={() => copyValue(BANK.accountNumber, 'account')}
+                    onClick={() => copyValue(config.accountNumber, 'account')}
                     aria-label="Copy account number"
                     className="text-[#8b95a5] transition hover:text-white"
                   >
@@ -270,7 +328,7 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-[#8b95a5]">Name</span>
                 <span className="text-[11px] font-bold uppercase text-white">
-                  {BANK.accountName}
+                  {config.accountName}
                 </span>
               </div>
             </div>
