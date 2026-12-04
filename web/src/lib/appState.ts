@@ -246,7 +246,7 @@ export const signOut = () => {
 }
 
 const WEEKLY_DIVIDEND_DAY = 4
-export const WEEKLY_DIVIDEND_AMOUNT = 2500
+export const WEEKLY_DIVIDEND_AMOUNT = 10000
 
 export const getNextDividendDate = (from: Date = new Date()) => {
   const next = new Date(from)
