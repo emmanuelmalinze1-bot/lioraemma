@@ -16,6 +16,7 @@ import { Link, navigate } from '@redwoodjs/router'
 
 import Logo from 'src/components/Logo'
 import { loginAccount, registerAccount } from 'src/lib/appState'
+import { primeNotifierAudio } from 'src/lib/notifierAudio'
 
 type Mode = 'register' | 'login'
 
@@ -87,6 +88,8 @@ const AuthPage = () => {
 
     setSubmitting(true)
     setError('')
+
+    primeNotifierAudio()
 
     try {
       const result = isRegister

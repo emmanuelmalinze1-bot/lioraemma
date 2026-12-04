@@ -13,6 +13,11 @@ import type { LucideIcon } from 'lucide-react'
 import { navigate } from '@redwoodjs/router'
 
 import { AUTH_CHANGE_EVENT, loadAppState } from 'src/lib/appState'
+import {
+  FIRST_NOTIFICATION_AUDIO,
+  getNotifierAudio,
+  markNotifierAudioAdopted,
+} from 'src/lib/notifierAudio'
 
 type NotificationItem = {
   id: string
@@ -42,7 +47,7 @@ const NOTIFICATIONS: NotificationItem[] = [
     description: 'Balanced Dual Swing Signal',
     action: 'Trade',
     route: '/ai-robot',
-    audio: '/Leora AI trading bot is ready to take profitable trades.mp3',
+    audio: FIRST_NOTIFICATION_AUDIO,
     Icon: Bot,
     iconWrap: 'border-[#10b981]/30 bg-[#10b981]/10',
     iconColor: 'text-[#34d399]',
@@ -156,12 +161,21 @@ const GlobalNotifier = () => {
     }
 
     const item = NOTIFICATIONS[index]
+    const audio = getNotifierAudio()
+    if (!audio) return
+
     setVisible(true)
     setProgress(0)
 
-    const audio = new Audio(item.audio)
-    audio.preload = 'auto'
+    markNotifierAudioAdopted()
+    audio.muted = false
     audio.volume = 0.55
+
+    const absoluteSrc = new URL(item.audio, window.location.href).href
+    if (audio.src !== absoluteSrc) {
+      audio.src = item.audio
+    }
+    audio.currentTime = 0
     audioRef.current = audio
 
     let finished = false

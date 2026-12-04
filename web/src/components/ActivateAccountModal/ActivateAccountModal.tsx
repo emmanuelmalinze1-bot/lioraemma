@@ -9,6 +9,7 @@ import {
   Copy,
   Crown,
   Globe,
+  Send,
   ShieldCheck,
   X,
 } from 'lucide-react'
@@ -20,9 +21,10 @@ const COUNTRIES = ['Cameroon', 'GHANA', 'Nigeria', 'South Africa']
 type CountryConfig = {
   label: string
   currency: string
-  bankName: string
-  accountNumber: string
-  accountName: string
+  bankName?: string
+  accountNumber?: string
+  accountName?: string
+  telegramPrefill?: string
   amounts: { shareholder: number; entry: number }
 }
 
@@ -54,11 +56,9 @@ const COUNTRY_CONFIG: Record<string, CountryConfig> = {
     amounts: { shareholder: 15000, entry: 10000 },
   },
   'South Africa': {
-    label: 'South Africa Bank',
+    label: 'South Africa',
     currency: 'ZAR',
-    bankName: 'Sterling',
-    accountNumber: '0145224795',
-    accountName: 'Nneka Nestor',
+    telegramPrefill: "I'm from South Africa and I want to make my payment",
     amounts: { shareholder: 250, entry: 200 },
   },
 }
@@ -127,8 +127,11 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
     setCopied(field)
   }
 
-  const openTelegram = () => {
-    window.open(TELEGRAM_URL, '_blank', 'noopener,noreferrer')
+  const openTelegram = (text?: string) => {
+    const url = text
+      ? `${TELEGRAM_URL}?text=${encodeURIComponent(text)}`
+      : TELEGRAM_URL
+    window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -275,80 +278,102 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
               </button>
             </div>
 
-            <div className="mb-6 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-[#8b95a5]">Amount</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-[12px] font-bold text-[#eab308]">
-                    {amountLabel}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => copyValue(String(amount), 'amount')}
-                    aria-label="Copy amount"
-                    className="text-[#8b95a5] transition hover:text-white"
-                  >
-                    {copied === 'amount' ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#10b981]" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
+            {config.accountNumber ? (
+              <>
+                <div className="mb-6 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-[#8b95a5]">Amount</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[12px] font-bold text-[#eab308]">
+                        {amountLabel}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => copyValue(String(amount), 'amount')}
+                        aria-label="Copy amount"
+                        className="text-[#8b95a5] transition hover:text-white"
+                      >
+                        {copied === 'amount' ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#10b981]" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-[#8b95a5]">Bank</span>
+                    <span className="text-[12px] font-bold uppercase text-white">
+                      {config.bankName}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-[#8b95a5]">
+                      Account No.
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[12px] font-bold text-white">
+                        {config.accountNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyValue(config.accountNumber, 'account')
+                        }
+                        aria-label="Copy account number"
+                        className="text-[#8b95a5] transition hover:text-white"
+                      >
+                        {copied === 'account' ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#10b981]" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-[#8b95a5]">Name</span>
+                    <span className="text-[11px] font-bold uppercase text-white">
+                      {config.accountName}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-[#8b95a5]">Bank</span>
-                <span className="text-[12px] font-bold uppercase text-white">
-                  {config.bankName}
-                </span>
-              </div>
+                <button
+                  type="button"
+                  onClick={() => openTelegram()}
+                  className={`mb-3 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[13px] font-bold ${goldButton}`}
+                >
+                  Proceed to Verify <ArrowRight className="h-4 w-4" />
+                </button>
 
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-[#8b95a5]">Account No.</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-[12px] font-bold text-white">
-                    {config.accountNumber}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => copyValue(config.accountNumber, 'account')}
-                    aria-label="Copy account number"
-                    className="text-[#8b95a5] transition hover:text-white"
-                  >
-                    {copied === 'account' ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#10b981]" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-[#8b95a5]">Name</span>
-                <span className="text-[11px] font-bold uppercase text-white">
-                  {config.accountName}
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={openTelegram}
-              className={`mb-3 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[13px] font-bold ${goldButton}`}
-            >
-              Proceed to Verify <ArrowRight className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={openTelegram}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#2a3040] bg-[#1f2433] py-3.5 text-[13px] font-bold text-white transition hover:bg-[#2a3040]"
-            >
-              <CheckCircle2 className="h-4 w-4 text-[#10b981]" /> I have made my
-              payment
-            </button>
+                <button
+                  type="button"
+                  onClick={() => openTelegram()}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#2a3040] bg-[#1f2433] py-3.5 text-[13px] font-bold text-white transition hover:bg-[#2a3040]"
+                >
+                  <CheckCircle2 className="h-4 w-4 text-[#10b981]" /> I have
+                  made my payment
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="mb-3 text-[11px] leading-relaxed text-[#8b95a5]">
+                  Payment for {config.label} is arranged directly with our team.
+                  Tap below and we will guide you through your payment.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => openTelegram(config.telegramPrefill)}
+                  className={`flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[13px] font-bold ${goldButton}`}
+                >
+                  <Send className="h-4 w-4" /> Message us on Telegram
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
