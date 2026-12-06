@@ -60,8 +60,8 @@ const TASKS: Task[] = [
   {
     id: 'colgate',
     name: 'Colgate X CloseUp',
-    amount: '₦2,500',
-    reward: 2500,
+    amount: '₦10,000',
+    reward: 10000,
     brief:
       'Which of these brands products will you recommend for All-day Fresh Breath & Plaque Protection?',
     products: [
@@ -84,8 +84,8 @@ const TASKS: Task[] = [
   {
     id: 'peak',
     name: 'Peak Milk X Three Crowns',
-    amount: '₦2,500',
-    reward: 2500,
+    amount: '₦10,000',
+    reward: 10000,
     brief:
       'Which of these brands products will you recommend for Best Rich Creamy Morning Breakfast?',
     products: [
@@ -108,8 +108,8 @@ const TASKS: Task[] = [
   {
     id: 'indomie',
     name: 'Indomie X Golden Penny',
-    amount: '₦2,500',
-    reward: 2500,
+    amount: '₦10,000',
+    reward: 10000,
     brief:
       'Which of these brands products will you recommend for Fast Evening Meal Flavor & Texture?',
     products: [
@@ -132,8 +132,8 @@ const TASKS: Task[] = [
   {
     id: 'tecno',
     name: 'Tecno X Infinix',
-    amount: '₦2,500',
-    reward: 2500,
+    amount: '₦10,000',
+    reward: 10000,
     brief:
       'Which of these brands products will you recommend for Best Battery Endurance Under ₦300k?',
     products: [
@@ -156,8 +156,8 @@ const TASKS: Task[] = [
   {
     id: 'oraimo',
     name: 'Oraimo X SOUNDS',
-    amount: '₦1,000',
-    reward: 1000,
+    amount: '₦10,000',
+    reward: 10000,
     brief:
       'Which of these brands products will you recommend for Best Value Wireless Deep Bass Earbuds?',
     products: [

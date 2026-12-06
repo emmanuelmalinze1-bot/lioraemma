@@ -50,9 +50,9 @@ const COUNTRY_CONFIG: Record<string, CountryConfig> = {
   Nigeria: {
     label: 'Nigeria Bank',
     currency: 'NGN',
-    bankName: 'Sterling',
-    accountNumber: '0145224795',
-    accountName: 'Nneka Nestor',
+    bankName: 'VFD MFB',
+    accountNumber: '1049850631',
+    accountName: 'EMMANUEL CHISOM MALINZE',
     amounts: { shareholder: 15000, entry: 10000 },
   },
   'South Africa': {

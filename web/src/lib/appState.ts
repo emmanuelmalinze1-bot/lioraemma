@@ -25,7 +25,7 @@ export type StoredAccount = AppUser & {
 
 export const DEFAULT_APP_STATE: AppState = {
   user: null,
-  balance: 17500,
+  balance: 20000,
   todayEarnings: 0,
   completedTasks: [],
   adsClaimed: {},
@@ -246,7 +246,7 @@ export const signOut = () => {
 }
 
 const WEEKLY_DIVIDEND_DAY = 4
-export const WEEKLY_DIVIDEND_AMOUNT = 10000
+export const WEEKLY_DIVIDEND_AMOUNT = 20000
 
 export const getNextDividendDate = (from: Date = new Date()) => {
   const next = new Date(from)
