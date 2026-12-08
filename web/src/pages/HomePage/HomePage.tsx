@@ -250,7 +250,7 @@ const HomePage = () => {
   const [showConfirm, setShowConfirm] = useState(false)
   const [isClaiming, setIsClaiming] = useState(false)
   const [appState, setAppState] = useState(() => loadAppState())
-  const { user, balance, todayEarnings, completedTasks } = appState
+  const { user, balance, todayEarnings, completedTasks, activated } = appState
   const { claimable: dividendClaimable, maturesAt: dividendMaturesAt } =
     getDividendStatus(appState.dividendClaimedAt)
   const nextDividendDate = formatDividendDate(
@@ -1008,6 +1008,11 @@ const HomePage = () => {
           open={withdrawOpen}
           onClose={() => setWithdrawOpen(false)}
           balance={balance}
+          activated={activated}
+          onActivate={() => {
+            setWithdrawOpen(false)
+            setActivateOpen(true)
+          }}
           onWithdraw={handleWithdrawalSubmit}
         />
       </div>
