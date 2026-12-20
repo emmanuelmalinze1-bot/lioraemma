@@ -39,6 +39,7 @@ export type AppState = {
   adsClaimed: Record<string, boolean>
   adsTodayEarned: number
   dividendClaimedAt: number | null
+  lastTaskResetAt: number | null
   wallpaperUrl?: string
 }
 
@@ -126,6 +127,7 @@ export const DEFAULT_APP_STATE: AppState = {
   adsClaimed: {},
   adsTodayEarned: 0,
   dividendClaimedAt: null,
+  lastTaskResetAt: null,
   wallpaperUrl: '',
 }
 
@@ -169,7 +171,7 @@ const mapUserData = (uid: string, data: any): AppState => {
     role: data.role || (isAdminEmail(data.email) ? 'admin' : 'user'),
     blocked: !!data.blocked,
   }
-  return {
+  const base: AppState = {
     user,
     activated: !!data.activated,
     balance: typeof data.balance === 'number' ? data.balance : 20000,
@@ -181,8 +183,11 @@ const mapUserData = (uid: string, data: any): AppState => {
       typeof data.adsTodayEarned === 'number' ? data.adsTodayEarned : 0,
     dividendClaimedAt:
       typeof data.dividendClaimedAt === 'number' ? data.dividendClaimedAt : null,
+    lastTaskResetAt:
+      typeof data.lastTaskResetAt === 'number' ? data.lastTaskResetAt : null,
     wallpaperUrl: cachedSettings.wallpaperUrl || '',
   }
+  return applyTaskReset(base)
 }
 
 const ensureSettingsListener = () => {
@@ -305,6 +310,7 @@ export const saveAppState = (state: AppState) => {
     adsClaimed: state.adsClaimed,
     adsTodayEarned: state.adsTodayEarned,
     dividendClaimedAt: state.dividendClaimedAt,
+    lastTaskResetAt: state.lastTaskResetAt,
   }
   if (state.user) {
     data.fullName = state.user.fullName
@@ -330,6 +336,7 @@ export const patchAppState = (patch: Partial<AppState>): AppState => {
       'adsClaimed',
       'adsTodayEarned',
       'dividendClaimedAt',
+      'lastTaskResetAt',
       'fullName',
       'username',
     ]
@@ -341,6 +348,20 @@ export const patchAppState = (patch: Partial<AppState>): AppState => {
     }
   }
   return next
+}
+
+export const ensureTaskReset = () => {
+  const reset = applyTaskReset(cachedState)
+  if (reset !== cachedState) {
+    patchAppState({
+      todayEarnings: reset.todayEarnings,
+      completedTasks: reset.completedTasks,
+      adsClaimed: reset.adsClaimed,
+      adsTodayEarned: reset.adsTodayEarned,
+      lastTaskResetAt: reset.lastTaskResetAt,
+    })
+  }
+  return cachedState
 }
 
 export const getUserInitials = (username?: string | null) => {
@@ -629,6 +650,21 @@ export const adminUpdateWithdrawal = async (
 }
 
 // ---- dividend helpers (unchanged) ----
+const TASK_RESET_MS = 20 * 60 * 60 * 1000
+
+export const applyTaskReset = (state: AppState, now = Date.now()): AppState => {
+  const last = typeof state.lastTaskResetAt === 'number' ? state.lastTaskResetAt : null
+  if (last && now - last < TASK_RESET_MS) return state
+  return {
+    ...state,
+    todayEarnings: 0,
+    completedTasks: [],
+    adsClaimed: {},
+    adsTodayEarned: 0,
+    lastTaskResetAt: now,
+  }
+}
+
 const WEEKLY_DIVIDEND_DAY = 4
 export const WEEKLY_DIVIDEND_AMOUNT = 20000
 

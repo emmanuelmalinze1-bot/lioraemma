@@ -24,6 +24,7 @@ import { Link } from '@redwoodjs/router'
 import ActivateAccountModal from 'src/components/ActivateAccountModal/ActivateAccountModal'
 import WithdrawalModal from 'src/components/WithdrawalModal/WithdrawalModal'
 import {
+  ensureTaskReset,
   formatDividendDate,
   getDividendStatus,
   getNextDividendDate,
@@ -254,6 +255,11 @@ const HomePage = () => {
   const [appState, setAppState] = useState(() => loadAppState())
 
   useEffect(() => subscribeAppState(setAppState), [])
+  useEffect(() => {
+    ensureTaskReset()
+    const id = setInterval(() => ensureTaskReset(), 60_000)
+    return () => clearInterval(id)
+  }, [])
   const { user, balance, todayEarnings, completedTasks, activated } = appState
   const { claimable: dividendClaimable, maturesAt: dividendMaturesAt } =
     getDividendStatus(appState.dividendClaimedAt)

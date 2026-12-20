@@ -14,7 +14,7 @@ import {
 
 import { Link } from '@redwoodjs/router'
 
-import { getUserInitials, loadAppState, patchAppState, subscribeAppState } from 'src/lib/appState'
+import { ensureTaskReset, getUserInitials, loadAppState, patchAppState, subscribeAppState } from 'src/lib/appState'
 
 const CLAIM_SOUND = '/universfield-new-notification-064-494547.mp3'
 
@@ -112,6 +112,11 @@ const BRANDS = [
 const AdsStatusPage = () => {
   const [appState, setAppState] = useState(() => loadAppState())
   useEffect(() => subscribeAppState(setAppState), [])
+  useEffect(() => {
+    ensureTaskReset()
+    const id = setInterval(() => ensureTaskReset(), 60_000)
+    return () => clearInterval(id)
+  }, [])
   const claimed =
     appState.adsClaimed && typeof appState.adsClaimed === 'object'
       ? (appState.adsClaimed as Record<string, boolean>)
