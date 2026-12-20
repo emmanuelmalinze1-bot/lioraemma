@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   ArrowLeft,
@@ -17,10 +17,11 @@ import {
 
 import { navigate, routes } from '@redwoodjs/router'
 
-import { getUserInitials, loadAppState, signOut } from 'src/lib/appState'
+import { getUserInitials, loadAppState, signOut, subscribeAppState, isAdminEmail } from 'src/lib/appState'
 
 const ProfilePage = () => {
-  const [state] = useState(() => loadAppState())
+  const [state, setState] = useState(() => loadAppState())
+  useEffect(() => subscribeAppState(setState), [])
   const user = state.user
 
   return (
@@ -38,9 +39,15 @@ const ProfilePage = () => {
           <span className="text-[14px] font-bold tracking-wide text-white">
             Account Profile
           </span>
-          <div className="rounded-md border border-[#3b2f4a] bg-[#1a1523] px-2 py-1 text-[9px] font-bold tracking-wider text-gray-400">
-            LIORA-AE2C8
-          </div>
+          {user?.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => navigate(routes.admin())}
+              className="rounded-md border border-[#E8B94A]/40 bg-[#E8B94A]/10 px-2 py-1 text-[9px] font-bold tracking-wider text-[#E8B94A]"
+            >
+              ADMIN
+            </button>
+          )}
         </header>
 
         <main className="space-y-4 px-4 pt-4">
@@ -58,8 +65,8 @@ const ProfilePage = () => {
                 </p>
               </div>
             </div>
-            <div className="rounded-md border border-[#E8B94A]/30 bg-[#E8B94A]/10 px-2.5 py-1 text-[10px] font-bold text-[#E8B94A]">
-              Not Activated
+            <div className={`rounded-md border px-2.5 py-1 text-[10px] font-bold ${state.activated ? 'border-[#10b981]/30 bg-[#10b981]/10 text-[#10b981]' : 'border-[#E8B94A]/30 bg-[#E8B94A]/10 text-[#E8B94A]'}`}>
+              {state.activated ? 'Activated' : 'Not Activated'}
             </div>
           </section>
 
@@ -77,15 +84,17 @@ const ProfilePage = () => {
               </span>
             </div>
             <p className="relative z-10 mb-4 text-[11px] leading-relaxed text-[#8b95a5]">
-              Activate your Liora profile to unlock full daily task caps, AI Bot
-              withdrawals, and priority NIBSS payouts.
+              {state.activated
+                ? 'Your account is verified. You can withdraw and enjoy full access.'
+                : 'Activate your Liora profile to unlock full daily task caps, AI Bot withdrawals, and priority NIBSS payouts.'}
             </p>
             <button
               type="button"
+              onClick={() => navigate(routes.home())}
               className="relative z-10 flex w-full items-center justify-center gap-2 rounded-xl bg-[#10b981] py-3.5 text-[13px] font-bold text-black shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] transition hover:bg-[#059669]"
             >
               <Crown className="h-4 w-4" />
-              Activate Account Now
+              {state.activated ? 'Activated' : 'Activate Account Now'}
             </button>
           </section>
 
@@ -162,8 +171,8 @@ const ProfilePage = () => {
                   Verification Tier
                 </span>
               </div>
-              <span className="text-[12px] font-bold text-[#E8B94A]">
-                Starter (Unverified)
+              <span className={`text-[12px] font-bold ${state.activated ? 'text-[#10b981]' : 'text-[#E8B94A]'}`}>
+                {state.activated ? 'Verified' : 'Starter (Unverified)'}
               </span>
             </div>
           </section>

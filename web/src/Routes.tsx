@@ -22,6 +22,9 @@ const Routes = () => {
         <Route path="/ai-robot" page={AiRobotPage} name="aiRobot" />
         <Route path="/ads-status" page={AdsStatusPage} name="adsStatus" />
       </Set>
+      <Set wrap={(props) => <RequireAuth {...props} adminOnly />}>
+        <Route path="/admin" page={AdminPage} name="admin" />
+      </Set>
       <Route notfound page={NotFoundPage} />
     </Router>
   )

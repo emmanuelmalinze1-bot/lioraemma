@@ -13,6 +13,8 @@ import {
   X,
 } from 'lucide-react'
 
+import { createWithdrawal, subscribeMyWithdrawals, type WithdrawalRecord } from 'src/lib/appState'
+
 const BANKS = [
   'Access Bank',
   'Access Bank (Diamond)',
@@ -90,6 +92,20 @@ const WithdrawalModal = ({
   const [amount, setAmount] = useState('')
   const [error, setError] = useState('')
   const [activationRequired, setActivationRequired] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [myWithdrawals, setMyWithdrawals] = useState<WithdrawalRecord[]>([])
+  const [receipt, setReceipt] = useState<WithdrawalRecord | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    return subscribeMyWithdrawals(setMyWithdrawals)
+  }, [open])
+
+  useEffect(() => {
+    if (!receipt) return
+    const fresh = myWithdrawals.find((w) => w.id === receipt.id)
+    if (fresh) setReceipt(fresh)
+  }, [myWithdrawals, receipt?.id])
 
   useEffect(() => {
     if (!open) return undefined
@@ -139,8 +155,8 @@ const WithdrawalModal = ({
     setError('')
   }
 
-  const handleWithdraw = () => {
-    if (!canWithdraw) return
+  const handleWithdraw = async () => {
+    if (!canWithdraw || submitting) return
     if (numericAmount < 50000) {
       setError('Minimum withdrawal threshold is ₦50,000.')
       return
@@ -154,7 +170,34 @@ const WithdrawalModal = ({
       setActivationRequired(true)
       return
     }
-    onWithdraw(numericAmount)
+    setSubmitting(true)
+    setError('')
+    try {
+      const id = await createWithdrawal({
+        amount: numericAmount,
+        bank: selectedBank,
+        accountNumber,
+        accountName: accountName.trim(),
+      })
+      onWithdraw(numericAmount)
+      setReceipt({
+        id,
+        uid: '',
+        email: '',
+        username: '',
+        amount: numericAmount,
+        bank: selectedBank,
+        accountNumber,
+        accountName: accountName.trim(),
+        status: 'pending',
+        createdAt: Date.now(),
+        platform: 'Liora',
+      })
+    } catch (e: any) {
+      setError(e?.message || 'Could not submit withdrawal. Try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -170,9 +213,35 @@ const WithdrawalModal = ({
     >
       <div
         role="presentation"
-        className="toast-in flex max-h-[92vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[24px] border border-[#2f263a] bg-[#110d17] shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
+        className="toast-in relative flex max-h-[92vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[24px] border border-[#2f263a] bg-[#110d17] shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
+        {receipt && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#110d17]/98 p-5">
+            <div className="w-full max-w-[340px] rounded-2xl border border-[#2f263a] bg-[#16121c] p-5">
+              <div className="mb-4 text-center">
+                <div className={`mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full ${receipt.status === 'paid' ? 'bg-[#10b981]/15 text-[#10b981]' : receipt.status === 'rejected' ? 'bg-red-500/15 text-red-400' : 'bg-[#E8B94A]/15 text-[#E8B94A]'}`}>
+                  <Wallet className="h-6 w-6" />
+                </div>
+                <p className="text-[12px] text-[#8b95a5]">Withdrawal Receipt</p>
+                <p className="mt-1 text-[28px] font-bold text-white">₦{Number(receipt.amount).toLocaleString()}</p>
+                <p className={`mt-1 text-[12px] font-bold ${receipt.status === 'paid' ? 'text-[#10b981]' : receipt.status === 'rejected' ? 'text-red-400' : 'text-[#E8B94A]'}`}>
+                  {receipt.status === 'paid' ? 'Successful' : receipt.status === 'rejected' ? 'Cancelled' : 'Pending approval'}
+                </p>
+              </div>
+              <div className="space-y-2 text-[11px]">
+                <div className="flex justify-between gap-3"><span className="text-[#8b95a5]">Status</span><span className={`font-semibold ${receipt.status === 'paid' ? 'text-[#10b981]' : receipt.status === 'rejected' ? 'text-red-400' : 'text-[#E8B94A]'}`}>{receipt.status === 'paid' ? 'Approved / Paid' : receipt.status === 'rejected' ? 'Cancelled' : 'Pending (waiting for admin)'}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-[#8b95a5]">Platform</span><span className="font-semibold text-white">{receipt.platform || 'Liora'}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-[#8b95a5]">Date & time</span><span className="font-semibold text-white">{new Date(receipt.createdAt).toLocaleString()}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-[#8b95a5]">Receiver name</span><span className="font-semibold text-white text-right">{receipt.accountName}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-[#8b95a5]">Receiver bank</span><span className="font-semibold text-white">{receipt.bank}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-[#8b95a5]">Receiver account</span><span className="font-semibold text-white">{receipt.accountNumber}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-[#8b95a5]">Reference</span><span className="font-mono text-[10px] text-white">{receipt.id.slice(0, 12).toUpperCase()}</span></div>
+              </div>
+              <button type="button" onClick={() => { setReceipt(null); onClose(); }} className={`mt-5 flex w-full items-center justify-center rounded-xl py-3 text-[13px] font-bold ${goldButton}`}>Done</button>
+            </div>
+          </div>
+        )}
         <div className="relative border-b border-[#241b2f] px-5 py-5">
           <button
             type="button"
@@ -435,14 +504,33 @@ const WithdrawalModal = ({
             <button
               type="button"
               onClick={handleWithdraw}
-              disabled={!canWithdraw}
+              disabled={!canWithdraw || submitting}
               className={`flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[13px] font-bold ${goldButton}`}
             >
-              {verified ? 'Withdraw Funds' : 'Verify Bank Account to Continue'}
+              {submitting ? 'Submitting...' : verified ? 'Withdraw Funds' : 'Verify Bank Account to Continue'}
             </button>
             <p className="mt-3 text-center text-[10px] text-[#8b95a5]">
               Zero transfer fees · Direct NIBSS bank settlement
             </p>
+
+            {myWithdrawals.length > 0 && (
+              <div className="mt-4 border-t border-[#241b2f] pt-3">
+                <p className="mb-2 text-[11px] font-bold text-white">Withdrawal history (tap to view receipt)</p>
+                <div className="max-h-[180px] space-y-2 overflow-y-auto pr-1">
+                  {myWithdrawals.slice(0, 10).map((w) => (
+                    <button type="button" key={w.id} onClick={() => setReceipt(w)} className="flex w-full items-center justify-between rounded-lg bg-[#1a1523] px-3 py-2 text-left hover:bg-[#241b2e]">
+                      <div>
+                        <p className="text-[11px] font-semibold text-white">₦{Number(w.amount).toLocaleString()}</p>
+                        <p className="text-[9px] text-[#8b95a5]">{new Date(w.createdAt).toLocaleString()}</p>
+                      </div>
+                      <span className={`rounded px-2 py-0.5 text-[9px] font-bold ${w.status === 'paid' ? 'bg-[#10b981]/15 text-[#10b981]' : w.status === 'rejected' ? 'bg-red-500/15 text-red-400' : 'bg-[#E8B94A]/15 text-[#E8B94A]'}`}>
+                        {w.status}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

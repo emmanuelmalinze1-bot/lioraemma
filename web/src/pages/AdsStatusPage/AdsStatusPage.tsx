@@ -14,7 +14,7 @@ import {
 
 import { Link } from '@redwoodjs/router'
 
-import { getUserInitials, loadAppState, saveAppState } from 'src/lib/appState'
+import { getUserInitials, loadAppState, patchAppState, subscribeAppState } from 'src/lib/appState'
 
 const CLAIM_SOUND = '/universfield-new-notification-064-494547.mp3'
 
@@ -111,6 +111,7 @@ const BRANDS = [
 
 const AdsStatusPage = () => {
   const [appState, setAppState] = useState(() => loadAppState())
+  useEffect(() => subscribeAppState(setAppState), [])
   const claimed =
     appState.adsClaimed && typeof appState.adsClaimed === 'object'
       ? (appState.adsClaimed as Record<string, boolean>)
@@ -216,14 +217,11 @@ const AdsStatusPage = () => {
     playClaimSound()
     const prev = loadAppState()
     if (prev.adsClaimed[currentStory.id]) return
-    const next = {
-      ...prev,
+    patchAppState({
       adsClaimed: { ...prev.adsClaimed, [currentStory.id]: true },
       adsTodayEarned: prev.adsTodayEarned + currentStory.reward,
       balance: prev.balance + currentStory.reward,
-    }
-    saveAppState(next)
-    setAppState(next)
+    })
   }
 
   const brandClaimed = (brandId: string) => {

@@ -29,7 +29,9 @@ import {
   getNextDividendDate,
   getUserInitials,
   loadAppState,
+  patchAppState,
   saveAppState,
+  subscribeAppState,
   WEEKLY_DIVIDEND_AMOUNT,
 } from 'src/lib/appState'
 
@@ -250,6 +252,8 @@ const HomePage = () => {
   const [showConfirm, setShowConfirm] = useState(false)
   const [isClaiming, setIsClaiming] = useState(false)
   const [appState, setAppState] = useState(() => loadAppState())
+
+  useEffect(() => subscribeAppState(setAppState), [])
   const { user, balance, todayEarnings, completedTasks, activated } = appState
   const { claimable: dividendClaimable, maturesAt: dividendMaturesAt } =
     getDividendStatus(appState.dividendClaimedAt)
@@ -345,13 +349,7 @@ const HomePage = () => {
   }
 
   const handleWithdrawalSubmit = (amount: number) => {
-    const next = {
-      ...appState,
-      balance: Math.max(0, appState.balance - amount),
-    }
-    saveAppState(next)
-    setAppState(next)
-    setWithdrawOpen(false)
+    patchAppState({ balance: Math.max(0, loadAppState().balance - amount) })
     playClaimSound()
     showToast(`Withdrawal request of ₦${amount.toLocaleString()} submitted`)
   }
@@ -360,13 +358,10 @@ const HomePage = () => {
     playClaimSound()
     if (dividendClaimable) {
       const claimedAt = Date.now()
-      const next = {
-        ...appState,
-        balance: appState.balance + WEEKLY_DIVIDEND_AMOUNT,
+      patchAppState({
+        balance: loadAppState().balance + WEEKLY_DIVIDEND_AMOUNT,
         dividendClaimedAt: claimedAt,
-      }
-      saveAppState(next)
-      setAppState(next)
+      })
       showToast(
         `₦${WEEKLY_DIVIDEND_AMOUNT.toLocaleString()} weekly dividends claimed. Next payout matures ${formatDividendDate(
           getNextDividendDate(new Date(claimedAt))
@@ -402,14 +397,11 @@ const HomePage = () => {
         ? prev.completedTasks
         : [...prev.completedTasks, activeTask.id]
       const nextToday = prev.todayEarnings + activeTask.reward
-      const next = {
-        ...prev,
+      patchAppState({
         completedTasks: nextCompleted,
         balance: prev.balance + activeTask.reward,
         todayEarnings: nextToday,
-      }
-      saveAppState(next)
-      setAppState(next)
+      })
       setLastClaim({ taskId: activeTask.id, product: selectedProduct })
       setIsClaiming(false)
       setShowConfirm(false)

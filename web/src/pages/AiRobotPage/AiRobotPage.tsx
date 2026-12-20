@@ -30,7 +30,8 @@ import {
   getNextDividendDate,
   getUserInitials,
   loadAppState,
-  saveAppState,
+  patchAppState,
+  subscribeAppState,
   WEEKLY_DIVIDEND_AMOUNT,
 } from 'src/lib/appState'
 
@@ -314,6 +315,7 @@ const PointingHand = () => (
 
 const AiRobotPage = () => {
   const [appState, setAppState] = useState(() => loadAppState())
+  useEffect(() => subscribeAppState(setAppState), [])
   const { claimable: dividendClaimable, maturesAt: dividendMaturesAt } =
     getDividendStatus(appState.dividendClaimedAt)
   const nextDividendDate = formatDividendDate(
@@ -327,8 +329,7 @@ const AiRobotPage = () => {
       balance: appState.balance + WEEKLY_DIVIDEND_AMOUNT,
       dividendClaimedAt: Date.now(),
     }
-    saveAppState(next)
-    setAppState(next)
+    patchAppState(next)
   }
   const [activeTab, setActiveTab] = useState<
     'markets' | 'positions' | 'history'

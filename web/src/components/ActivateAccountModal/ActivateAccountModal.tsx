@@ -14,54 +14,9 @@ import {
   X,
 } from 'lucide-react'
 
+import { loadSettings, subscribeSettings, type AppSettings, DEFAULT_SETTINGS } from 'src/lib/appState'
+
 const TELEGRAM_URL = 'https://t.me/Coachpretty1'
-
-const COUNTRIES = ['Cameroon', 'GHANA', 'Nigeria', 'South Africa']
-
-type CountryConfig = {
-  label: string
-  currency: string
-  bankName?: string
-  accountNumber?: string
-  accountName?: string
-  telegramPrefill?: string
-  amounts: { shareholder: number; entry: number }
-}
-
-const DEFAULT_COUNTRY = 'Nigeria'
-
-const COUNTRY_CONFIG: Record<string, CountryConfig> = {
-  Cameroon: {
-    label: 'Cameroon Bank',
-    currency: 'XAF',
-    bankName: 'MTN MOMO',
-    accountNumber: '680545817',
-    accountName: 'CHANCELINE NWANA',
-    amounts: { shareholder: 14000, entry: 9000 },
-  },
-  GHANA: {
-    label: 'Ghana Bank',
-    currency: 'GHC',
-    bankName: 'TELECEL',
-    accountNumber: '0504978574',
-    accountName: 'Emmanuel nartey Taye',
-    amounts: { shareholder: 230, entry: 170 },
-  },
-  Nigeria: {
-    label: 'Nigeria Bank',
-    currency: 'NGN',
-    bankName: 'VFD MFB',
-    accountNumber: '1049850631',
-    accountName: 'EMMANUEL CHISOM MALINZE',
-    amounts: { shareholder: 15000, entry: 10000 },
-  },
-  'South Africa': {
-    label: 'South Africa',
-    currency: 'ZAR',
-    telegramPrefill: "I'm from South Africa and I want to make my payment",
-    amounts: { shareholder: 250, entry: 200 },
-  },
-}
 
 const goldButton =
   'border border-[#A67C1D] bg-gradient-to-b from-[#FDE18B] via-[#E8B94A] to-[#C8961D] text-black shadow-[inset_0_1px_1px_rgba(255,255,255,0.6)] transition-all hover:brightness-105 active:scale-[0.98]'
@@ -78,14 +33,19 @@ type ActivateAccountModalProps = {
 const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
   const [tier, setTier] = useState<Tier>('shareholder')
   const [step, setStep] = useState<Step>('country')
-  const [country, setCountry] = useState<string>(DEFAULT_COUNTRY)
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings())
+  const countries = Object.keys(settings.countryAccounts || DEFAULT_SETTINGS.countryAccounts)
+  const [country, setCountry] = useState<string>(countries[0] || 'Nigeria')
   const [secondsLeft, setSecondsLeft] = useState(15 * 60)
   const [copied, setCopied] = useState<CopyField | null>(null)
+
+  useEffect(() => subscribeSettings(setSettings), [])
 
   useEffect(() => {
     if (!open) return undefined
     setStep('country')
-    setCountry(DEFAULT_COUNTRY)
+    const list = Object.keys(loadSettings().countryAccounts)
+    setCountry(list.includes('Nigeria') ? 'Nigeria' : list[0] || 'Nigeria')
     setCopied(null)
     setSecondsLeft(15 * 60)
     return undefined
@@ -107,7 +67,10 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
 
   if (!open) return null
 
-  const config = COUNTRY_CONFIG[country] ?? COUNTRY_CONFIG[DEFAULT_COUNTRY]
+  const config =
+    (settings.countryAccounts || DEFAULT_SETTINGS.countryAccounts)[country] ||
+    (settings.countryAccounts || DEFAULT_SETTINGS.countryAccounts)['Nigeria'] ||
+    DEFAULT_SETTINGS.countryAccounts['Nigeria']
   const amount = config.amounts[tier]
   const amountLabel =
     config.currency === 'NGN'
@@ -243,7 +206,7 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
             </div>
 
             <div className="flex flex-col gap-2">
-              {COUNTRIES.map((name) => (
+              {countries.map((name) => (
                 <button
                   key={name}
                   type="button"
@@ -266,7 +229,7 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[12px] font-bold text-white">
                 <Building2 className="h-3.5 w-3.5 text-[#eab308]" />
-                {config.label}
+                {config.label || country}
               </div>
               <button
                 type="button"
@@ -320,7 +283,7 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
                       <button
                         type="button"
                         onClick={() =>
-                          copyValue(config.accountNumber, 'account')
+                          copyValue(config.accountNumber || '', 'account')
                         }
                         aria-label="Copy account number"
                         className="text-[#8b95a5] transition hover:text-white"
@@ -362,7 +325,7 @@ const ActivateAccountModal = ({ open, onClose }: ActivateAccountModalProps) => {
             ) : (
               <>
                 <p className="mb-3 text-[11px] leading-relaxed text-[#8b95a5]">
-                  Payment for {config.label} is arranged directly with our team.
+                  Payment for {config.label || country} is arranged directly with our team.
                   Tap below and we will guide you through your payment.
                 </p>
                 <button
