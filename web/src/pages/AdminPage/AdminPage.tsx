@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock3,
   Save,
+  Search,
   Shield,
   Users,
   Wallet,
@@ -44,6 +45,8 @@ const AdminPage = () => {
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [tab, setTab] = useState<'withdrawals' | 'users' | 'settings'>('withdrawals')
+  const [userQuery, setUserQuery] = useState('')
+  const [withdrawalQuery, setWithdrawalQuery] = useState('')
 
   useEffect(() => subscribeSettings(setSettings), [])
   useEffect(() => subscribeUsers(setUsers), [])
@@ -115,6 +118,28 @@ const AdminPage = () => {
   const pending = withdrawals.filter((w) => w.status === 'pending')
   const paid = withdrawals.filter((w) => w.status === 'paid')
 
+  const uq = userQuery.trim().toLowerCase()
+  const filteredUsers = users.filter((u) => {
+    if (!uq) return true
+    return (
+      (u.email || '').toLowerCase().includes(uq) ||
+      (u.username || '').toLowerCase().includes(uq) ||
+      (u.fullName || '').toLowerCase().includes(uq)
+    )
+  })
+
+  const wq = withdrawalQuery.trim().toLowerCase()
+  const filteredWithdrawals = withdrawals.filter((w) => {
+    if (!wq) return true
+    return (
+      (w.email || '').toLowerCase().includes(wq) ||
+      (w.username || '').toLowerCase().includes(wq) ||
+      (w.accountName || '').toLowerCase().includes(wq) ||
+      (w.accountNumber || '').toLowerCase().includes(wq) ||
+      (w.bank || '').toLowerCase().includes(wq)
+    )
+  })
+
   return (
     <div className="min-h-screen bg-[#050608] text-white">
       <div className="mx-auto max-w-6xl px-4 py-6">
@@ -167,12 +192,23 @@ const AdminPage = () => {
 
         {tab === 'withdrawals' && (
           <section className="rounded-2xl border border-[#1f2433] bg-[#111420] p-4">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-[15px] font-bold"><Wallet className="h-4 w-4 text-[#E8B94A]" /> Withdrawal Requests</h2>
-              <p className="text-[11px] text-[#8b95a5]">Approve or cancel. User will see status on their receipt.</p>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="flex items-center gap-2 text-[15px] font-bold"><Wallet className="h-4 w-4 text-[#E8B94A]" /> Withdrawal Requests</h2>
+                <p className="text-[11px] text-[#8b95a5]">Approve or cancel. User will see status on their receipt.</p>
+              </div>
+              <div className="relative w-full sm:w-[320px]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                <input
+                  className={inputCls + ' pl-9'}
+                  placeholder="Search email, name, bank, account..."
+                  value={withdrawalQuery}
+                  onChange={(e) => setWithdrawalQuery(e.target.value)}
+                />
+              </div>
             </div>
             <div className="space-y-3">
-              {withdrawals.map((w) => (
+              {filteredWithdrawals.map((w) => (
                 <div key={w.id} className="rounded-xl border border-[#2f263a] bg-[#16121c] p-4">
                   <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div className="space-y-1">
@@ -203,16 +239,30 @@ const AdminPage = () => {
                   </div>
                 </div>
               ))}
-              {withdrawals.length === 0 && <p className="py-8 text-center text-[12px] text-[#8b95a5]">No withdrawal requests yet.</p>}
+              {filteredWithdrawals.length === 0 && <p className="py-8 text-center text-[12px] text-[#8b95a5]">{withdrawals.length === 0 ? 'No withdrawal requests yet.' : 'No result found.'}</p>}
             </div>
           </section>
         )}
 
         {tab === 'users' && (
           <section className="rounded-2xl border border-[#1f2433] bg-[#111420] p-4">
-            <h2 className="mb-4 flex items-center gap-2 text-[15px] font-bold"><Users className="h-4 w-4 text-[#E8B94A]" /> Users</h2>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="flex items-center gap-2 text-[15px] font-bold"><Users className="h-4 w-4 text-[#E8B94A]" /> Users</h2>
+                <p className="text-[11px] text-[#8b95a5]">Search by email, username, or name to block / activate / set balance.</p>
+              </div>
+              <div className="relative w-full sm:w-[320px]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                <input
+                  className={inputCls + ' pl-9'}
+                  placeholder="Search user by email or name..."
+                  value={userQuery}
+                  onChange={(e) => setUserQuery(e.target.value)}
+                />
+              </div>
+            </div>
             <div className="space-y-3">
-              {users.map((u) => (
+              {filteredUsers.map((u) => (
                 <div key={u.uid} className="flex flex-col gap-3 rounded-xl border border-[#2f263a] bg-[#16121c] p-4 md:flex-row md:items-center md:justify-between">
                   <div>
                     <p className="text-[13px] font-bold text-white">{u.username || 'User'} <span className="font-normal text-[#8b95a5]">({u.email})</span></p>
@@ -230,7 +280,7 @@ const AdminPage = () => {
                   </div>
                 </div>
               ))}
-              {users.length === 0 && <p className="py-8 text-center text-[12px] text-[#8b95a5]">No users yet.</p>}
+              {filteredUsers.length === 0 && <p className="py-8 text-center text-[12px] text-[#8b95a5]">{users.length === 0 ? 'No users yet.' : 'No user found for this search.'}</p>}
             </div>
             <p className="mt-4 text-[11px] text-[#8b95a5]">Tip: when you block a user, they will be signed out and cannot login until you unblock.</p>
           </section>
