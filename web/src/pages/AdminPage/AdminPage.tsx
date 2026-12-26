@@ -47,6 +47,7 @@ const AdminPage = () => {
   const [tab, setTab] = useState<'withdrawals' | 'users' | 'settings'>('withdrawals')
   const [userQuery, setUserQuery] = useState('')
   const [withdrawalQuery, setWithdrawalQuery] = useState('')
+  const [userFilter, setUserFilter] = useState<'all' | 'activated' | 'not_activated' | 'blocked'>('all')
 
   useEffect(() => subscribeSettings(setSettings), [])
   useEffect(() => subscribeUsers(setUsers), [])
@@ -120,6 +121,9 @@ const AdminPage = () => {
 
   const uq = userQuery.trim().toLowerCase()
   const filteredUsers = users.filter((u) => {
+    if (userFilter === 'activated' && !u.activated) return false
+    if (userFilter === 'not_activated' && u.activated) return false
+    if (userFilter === 'blocked' && !u.blocked) return false
     if (!uq) return true
     return (
       (u.email || '').toLowerCase().includes(uq) ||
@@ -127,6 +131,9 @@ const AdminPage = () => {
       (u.fullName || '').toLowerCase().includes(uq)
     )
   })
+  const activatedCount = users.filter((u) => u.activated).length
+  const notActivatedCount = users.filter((u) => !u.activated).length
+  const blockedCount = users.filter((u) => u.blocked).length
 
   const wq = withdrawalQuery.trim().toLowerCase()
   const filteredWithdrawals = withdrawals.filter((w) => {
@@ -162,11 +169,12 @@ const AdminPage = () => {
           {msg && <span className="rounded-lg bg-[#10b981]/10 px-3 py-2 text-[12px] text-[#10b981]">{msg}</span>}
         </div>
 
-        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-5">
           <Stat label="Total users" value={users.length} />
+          <Stat label="Activated users" value={activatedCount} />
+          <Stat label="Not activated" value={notActivatedCount} />
           <Stat label="Pending withdrawals" value={pending.length} />
-          <Stat label="Paid withdrawals" value={paid.length} />
-          <Stat label="Blocked users" value={users.filter((u) => u.blocked).length} />
+          <Stat label="Blocked users" value={blockedCount} />
         </div>
 
         <div className="mb-5 flex flex-wrap gap-2">
@@ -260,6 +268,24 @@ const AdminPage = () => {
                   onChange={(e) => setUserQuery(e.target.value)}
                 />
               </div>
+            </div>
+
+            <div className="mb-4 flex flex-wrap gap-2">
+              {[
+                { id: 'all', label: `All (${users.length})` },
+                { id: 'activated', label: `Activated (${activatedCount})` },
+                { id: 'not_activated', label: `Not Activated (${notActivatedCount})` },
+                { id: 'blocked', label: `Blocked (${blockedCount})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setUserFilter(f.id as any)}
+                  className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${userFilter === f.id ? 'bg-[#E8B94A] text-black' : 'border border-[#2f263a] bg-[#16121c] text-gray-300 hover:text-white'}`}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
             <div className="space-y-3">
               {filteredUsers.map((u) => (
